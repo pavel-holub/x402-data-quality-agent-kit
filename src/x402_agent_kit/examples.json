@@ -1,0 +1,111 @@
+{
+  "csv-quality": {
+    "sample": "Static example, not a live lookup or an order.",
+    "request": {
+      "csv_base64": "aWQsYW1vdW50CjEsMi41MAo=",
+      "required_columns": [
+        "id",
+        "amount"
+      ],
+      "types": {
+        "id": "integer",
+        "amount": "decimal"
+      },
+      "unique_key": "id"
+    },
+    "response": {
+      "order_id": "00000000000000000000000000000000",
+      "result": {
+        "status": "pass",
+        "rules_version": "csv-quality/1",
+        "sha256": "71b1a815c9727b49256f16a4f1de56fc0bca6c2689581cbf6af6a777969fae15",
+        "rows": 1,
+        "columns": 2,
+        "missing_columns": [],
+        "duplicate_rows": 0,
+        "duplicate_keys": 0,
+        "invalid_width": 0,
+        "column_counts": [
+          {
+            "column": 1,
+            "missing": 0,
+            "invalid_type": 0
+          },
+          {
+            "column": 2,
+            "missing": 0,
+            "invalid_type": 0
+          }
+        ],
+        "examples": []
+      }
+    }
+  },
+  "domain-intelligence": {
+    "sample": "Static example, not a live lookup or an order.",
+    "request": {
+      "domain": "example.com"
+    },
+    "response": {
+      "order_id": "00000000000000000000000000000000",
+      "result": {
+        "domain": "example.com",
+        "sha256": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce1947",
+        "dns_rcode": {
+          "ipv4": 0,
+          "ipv6": 0,
+          "mx": 0,
+          "spf": 0,
+          "dmarc": 0
+        },
+        "ipv4": [
+          "93.184.215.14"
+        ],
+        "ipv6": [],
+        "mx": [
+          {
+            "priority": 0,
+            "host": "."
+          }
+        ],
+        "spf": {
+          "records": 1,
+          "all": "-"
+        },
+        "dmarc": {
+          "records": 1,
+          "policy": "reject"
+        },
+        "scope": "Published DNS records only. No SPF recursion, DMARC inheritance, or SMTP/TLS probing."
+      }
+    }
+  },
+  "json-quality": {
+    "request": {
+      "document_base64": "eyJjb3VudCI6M30=",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      }
+    },
+    "response": {
+      "result": {
+        "status": "pass",
+        "rules_version": "json-quality/1",
+        "schema_draft": "https://json-schema.org/draft/2020-12/schema",
+        "sha256": "0c07187ea6d064441225b3cba26a7b1e8bc702fcf332b457dae8e26892ba68a6",
+        "errors": [],
+        "reported_errors": 0,
+        "truncated": false
+      },
+      "order_id": "00000000000000000000000000000000"
+    }
+  }
+}

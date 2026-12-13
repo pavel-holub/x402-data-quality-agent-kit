@@ -1,0 +1,14 @@
+{
+  "document_base64": "eyJjb3VudCI6M30=",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "count": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "count"
+    ]
+  }
+}

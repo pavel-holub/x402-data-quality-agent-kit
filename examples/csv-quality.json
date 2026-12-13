@@ -1,0 +1,12 @@
+{
+  "csv_base64": "aWQsYW1vdW50CjEsMi41MAo=",
+  "required_columns": [
+    "id",
+    "amount"
+  ],
+  "types": {
+    "id": "integer",
+    "amount": "decimal"
+  },
+  "unique_key": "id"
+}

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "x402-data-quality-agent-kit"
+version = "0.1.0"
+description = "Budget-approved x402 tools for CSV, JSON, and public email DNS checks"
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["mcp>=1.26,<2"]
+
+[project.urls]
+Source = "https://github.com/pavel-holub/x402-data-quality-agent-kit"
+Issues = "https://github.com/pavel-holub/x402-data-quality-agent-kit/issues"
+Documentation = "https://csv-quality-x402.x402-microservices.workers.dev/docs/api.md"
+
+[project.optional-dependencies]
+wallet = ["eth-account>=0.13.7,<0.14"]
+
+[project.scripts]
+x402-data-quality = "x402_agent_kit.cli:main"
+x402-data-quality-mcp = "x402_agent_kit.mcp_server:main"
+x402-data-quality-agent-kit = "x402_agent_kit.mcp_server:main"
+
+[tool.setuptools.package-data]
+x402_agent_kit = ["examples.json"]
