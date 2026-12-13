@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from getpass import getpass
 from pathlib import Path
 
+from .inputs import json_envelope, usdc_atoms
 from .client import (ClientError, PRICES, RECIPIENT, USDC, NETWORK, get_quote, plan_order,
                      prepare_payment, read_json, recover, submit)
 
@@ -116,7 +117,10 @@ def main():
             command.add_argument("service",choices=PRICES)
             command.add_argument("body",type=Path)
             command.add_argument("order_dir",type=Path)
-            command.add_argument("--budget-atoms",required=True,type=int)
+            budget = command.add_mutually_exclusive_group(required=True)
+            budget.add_argument("--budget-atoms", type=int)
+            budget.add_argument("--budget-usdc", help="Exact decimal USDC, e.g. 0.01")
+            command.add_argument("--schema", type=Path, help="For json-quality use original UTF-8 bytes plus this schema file")
             command.add_argument("--mode",choices=("key","siwx"),default="key")
     args = parser.parse_args()
     try:
@@ -125,7 +129,11 @@ def main():
             if action == "plan":
                 if path.exists():
                     raise ClientError("Order already exists")
-                order = plan_order(args.service,read_file(args.body,65536),args.budget_atoms,args.mode)
+                if args.schema and args.service != "json-quality":
+                    raise ClientError("--schema requires json-quality")
+                cap = usdc_atoms(args.budget_usdc) if args.budget_usdc is not None else args.budget_atoms
+                body = json_envelope(args.body, args.schema) if args.schema else read_file(args.body, 65536)
+                order = plan_order(args.service, body, cap, args.mode)
                 save(order)
                 result = {"service":args.service,"price_atoms":PRICES[args.service],"mode":args.mode}
             else:
@@ -154,7 +162,7 @@ def main():
                         else:
                             result = prior
         print(json.dumps(result,ensure_ascii=False))
-    except (ClientError, OSError, ImportError, ValueError, KeyError, TypeError):
+    except (ClientError, OSError, ImportError, ValueError, KeyError, TypeError, RecursionError):
         error = sys.exc_info()[1]
         print(str(error) if isinstance(error,ClientError) else
               "Local operation failed. Preserve the order state. Recover before resending.",file=sys.stderr)

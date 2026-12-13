@@ -5,6 +5,8 @@ description: Plan CSV import checks, JSON output validation and public email DNS
 
 # CSV, JSON and email DNS checks
 
+For client 0.2.0, use the unparsed UTF-8 document with `x402-data-quality plan json-quality INPUT ORDER_DIR --schema SCHEMA --budget-usdc 0.01` only after agreeing on the customer budget. Preserve duplicate keys. Never parse and reserialize the original. Older envelopes and --budget-atoms still work. MCP payment_plan accepts budget_usdc as a decimal string. Keep the original order directory private. A bare x402 payment may receive 428. Never authorize again on an unknown result.
+
 - CSV Quality checks UTF-8 data before database import. It checks required columns, type rules and duplicate keys for 0.05 USDC.
 - JSON Data Quality diagnoses invalid JSON, duplicate keys and a bounded JSON Schema Draft 2020-12 profile for 0.01 USDC per completed report.
 - Domain Intelligence describes public A, AAAA, MX and direct SPF and DMARC records for 0.03 USDC. It does not certify deliverability or follow SPF includes.

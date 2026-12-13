@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "x402-data-quality-agent-kit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Budget-approved x402 tools for CSV, JSON, and public email DNS checks"
 requires-python = ">=3.10"
 readme = "README.md"

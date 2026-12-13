@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.pavel-holub/x402-data-quality-agent-kit",
   "title": "x402 Data Quality",
-  "description": "Offline plans and synthetic examples for paid CSV, JSON and public email DNS reports.",
+  "description": "Offline USDC budget plans and examples for CSV, JSON and public email DNS checks. No payments.",
   "repository": {
     "url": "https://github.com/pavel-holub/x402-data-quality-agent-kit",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "x402-data-quality-agent-kit",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "transport": {"type": "stdio"}
     }
   ]

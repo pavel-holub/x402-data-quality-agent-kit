@@ -3,7 +3,8 @@ import json
 from importlib.resources import files
 from typing import Any, Literal
 
-from .client import NETWORK, ORIGIN, PRICES
+from .inputs import usdc_atoms
+from .client import ClientError, NETWORK, ORIGIN, PRICES
 
 
 Service = Literal["csv-quality", "domain-intelligence", "json-quality"]
@@ -27,8 +28,15 @@ def main():
         return json.loads(files("x402_agent_kit").joinpath("examples.json").read_text())[service]
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False))
-    def payment_plan(service: Service, budget_atoms: int) -> dict[str, Any]:
+    def payment_plan(service: Service, budget_atoms: int | None = None, budget_usdc: str | None = None) -> dict[str, Any]:
         """Check a budget and get instructions for a customer-approved CLI purchase."""
+        if (budget_atoms is None) == (budget_usdc is None):
+            return {"within_budget": False, "error": "Choose exactly one budget unit"}
+        if budget_usdc is not None:
+            try:
+                budget_atoms = usdc_atoms(budget_usdc)
+            except ClientError as error:
+                return {"within_budget": False, "error": str(error)}
         price = PRICES[service]
         return {"service":service,"price_atoms":price,"network":NETWORK,
                 "within_budget":type(budget_atoms) is int and budget_atoms >= price,
