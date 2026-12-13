@@ -5,8 +5,12 @@ import json
 import os
 import re
 import stat
+import shlex
+from http.client import HTTPException
+from .guided import amounts, checkout
 import sys
 import tempfile
+import time
 from contextlib import contextmanager
 from getpass import getpass
 from pathlib import Path
@@ -29,7 +33,7 @@ class LocalWallet:
     def unlock(self):
         if self.account is None:
             try:
-                with open("/dev/tty","r+") as tty:
+                with open("/dev/tty","w") as tty:
                     password = getpass("Unlock customer wallet locally: ", stream=tty)
                 self.account = self.api.from_key(self.api.decrypt(self.keystore, password))
             except (OSError, ValueError, KeyError):
@@ -96,10 +100,11 @@ def locked_order(folder):
 def confirm(details, prompt="PAY"):
     try:
         # Approval is intentionally unavailable over stdin, environment variables, or MCP.
-        with open("/dev/tty","r+") as tty:
+        with open("/dev/tty","w") as tty:
             tty.write("\n"+json.dumps(details,indent=2)+f"\nType {prompt} to approve, or press Enter: ")
             tty.flush()
-            return tty.readline().strip() == prompt
+            with open("/dev/tty", "r") as keyboard:
+                return keyboard.readline().strip() == prompt
     except OSError:
         raise ClientError("Customer approval requires an interactive terminal") from None
 
@@ -107,13 +112,13 @@ def confirm(details, prompt="PAY"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action",required=True)
-    for action in ("plan","quote","pay","recover","resend"):
+    for action in ("plan","quote","pay","recover","resend","resume","buy"):
         command = sub.add_parser(action)
-        if action != "plan":
+        if action not in ("plan","buy"):
             command.add_argument("order_dir",type=Path)
-        if action in ("pay","recover","resend"):
-            command.add_argument("--keystore",type=Path)
-        if action == "plan":
+        if action in ("pay","recover","resend","resume","buy"):
+            command.add_argument("--keystore",type=Path,required=action=="buy")
+        if action in ("plan","buy"):
             command.add_argument("service",choices=PRICES)
             command.add_argument("body",type=Path)
             command.add_argument("order_dir",type=Path)
@@ -123,10 +128,11 @@ def main():
             command.add_argument("--schema", type=Path, help="For json-quality use original UTF-8 bytes plus this schema file")
             command.add_argument("--mode",choices=("key","siwx"),default="key")
     args = parser.parse_args()
+    hint = None
     try:
         with locked_order(args.order_dir) as (path,save):
             action = args.action
-            if action == "plan":
+            if action in ("plan","buy"):
                 if path.exists():
                     raise ClientError("Order already exists")
                 if args.schema and args.service != "json-quality":
@@ -135,12 +141,34 @@ def main():
                 body = json_envelope(args.body, args.schema) if args.schema else read_file(args.body, 65536)
                 order = plan_order(args.service, body, cap, args.mode)
                 save(order)
-                result = {"service":args.service,"price_atoms":PRICES[args.service],"mode":args.mode}
+                result = {"service":args.service,**amounts(order),"mode":args.mode}
             else:
                 order = read_file(path,131072)
+            if action in ("recover","resend") and (order.get("retry_blocked") or order.get("retry_at",0)>time.time()):
+                raise ClientError("Recovery cooldown active. Use resume with the original order directory.")
+            if action in ("buy","resume"):
+                suffix = ["--keystore",str(args.keystore.absolute())] if args.keystore else []
+                folder = str(args.order_dir.absolute())
+                if any(not item.isprintable() for item in [folder,*suffix]):
+                    raise ClientError("Use printable local paths")
+                def continuation():
+                    if "payment" in order:
+                        return shlex.join(["x402-data-quality","resume",folder]+(suffix if order["mode"]=="siwx" else []))
+                    return shlex.join(["x402-data-quality","pay",folder]+suffix)
+                hint = continuation
+                if (action=="buy" or order["mode"]=="siwx") and not args.keystore:
+                    raise ClientError("Supply the original --keystore for this operation")
+                wallet = LocalWallet(args.keystore) if args.keystore else None
+                result = checkout(order,wallet,confirm,save,resume=action=="resume")
+                if result["status"] != 200:
+                    print(json.dumps(result))
+                    print("Existing order only: "+hint(),file=sys.stderr)
+                    raise SystemExit(2)
+            elif action != "plan":
                 if action == "quote":
                     terms, = get_quote(order)["accepts"]
                     result = {key:terms[key] for key in ("amount","network","asset","payTo")}
+                    result.update(amounts(order))
                 else:
                     wallet = LocalWallet(args.keystore) if args.keystore else None
                     if action == "pay":
@@ -155,14 +183,16 @@ def main():
                         retryable = (404,) if order["mode"] == "key" else (403,404)
                         if prior["status"] in retryable and confirm(
                             {"service":order["service"],"same_saved_authorization":True,
-                             "amount_atoms":PRICES[order["service"]],"recipient":RECIPIENT,"network":NETWORK,
+                             **amounts(order),"amount_atoms":PRICES[order["service"]],"recipient":RECIPIENT,"network":NETWORK,
                              "note":"Recovery did not return an order. This sends the existing authorization only."},
                             "RESEND"):
                             result = submit(order,wallet)
                         else:
                             result = prior
         print(json.dumps(result,ensure_ascii=False))
-    except (ClientError, OSError, ImportError, ValueError, KeyError, TypeError, RecursionError):
+    except (KeyboardInterrupt, HTTPException, ClientError, OSError, ImportError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        if hint:
+            print("Existing order only: "+hint(),file=sys.stderr)
         error = sys.exc_info()[1]
         print(str(error) if isinstance(error,ClientError) else
               "Local operation failed. Preserve the order state. Recover before resending.",file=sys.stderr)

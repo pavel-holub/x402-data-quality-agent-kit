@@ -100,7 +100,7 @@ def transport(method, url, headers, body=None):
     if not url.startswith(ORIGIN + "/v1/"):
         raise ClientError("Unexpected destination")
     request = Request(url, method=method, data=compact(body) if body is not None else None,
-                      headers={"User-Agent": "x402-data-quality-agent-kit/0.1",
+                      headers={"User-Agent": "x402-data-quality-agent-kit/0.3.0",
                                "Content-Type": "application/json", **headers})
     try:
         response = build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=22)
@@ -149,9 +149,15 @@ def get_quote(plan, send=transport):
     return verify_quote(plan, send("GET", uri(plan), {}))
 
 
+def units(atoms):
+    whole, fraction = divmod(atoms, 1_000_000)
+    return f"{whole}." + f"{fraction:06d}".rstrip("0").ljust(2, "0")
+
+
 def approval_details(plan, quote):
     accepted, = quote["accepts"]
     return dict(service=plan["service"], url=uri(plan), body_sha256=digest(compact(plan["body"])),
+                amount_usdc=units(int(accepted["amount"])), budget_usdc=units(plan["budget"]),
                 amount_atoms=int(accepted["amount"]), budget_atoms=plan["budget"], network=NETWORK,
                 asset=USDC, recipient=RECIPIENT)
 

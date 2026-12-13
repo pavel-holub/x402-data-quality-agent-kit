@@ -4,7 +4,7 @@ from importlib.resources import files
 from typing import Any, Literal
 
 from .inputs import usdc_atoms
-from .client import ClientError, NETWORK, ORIGIN, PRICES
+from .client import ClientError, NETWORK, ORIGIN, PRICES, units
 
 
 Service = Literal["csv-quality", "domain-intelligence", "json-quality"]
@@ -19,7 +19,7 @@ def main():
     @server.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False))
     def list_services() -> list[dict[str, Any]]:
         """Get fixed prices in native Base USDC base units and service documentation."""
-        return [{"service":s,"amount_atoms":p,"network":NETWORK,"endpoint":ORIGIN+"/v1/"+s,
+        return [{"service":s,"amount_atoms":p,"amount_usdc":units(p),"network":NETWORK,"endpoint":ORIGIN+"/v1/"+s,
                  "documentation":ORIGIN+"/services/"+s} for s,p in PRICES.items()]
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False))
@@ -38,7 +38,8 @@ def main():
             except ClientError as error:
                 return {"within_budget": False, "error": str(error)}
         price = PRICES[service]
-        return {"service":service,"price_atoms":price,"network":NETWORK,
+        return {"service":service,"price_atoms":price,"price_usdc":units(price),
+                "budget_atoms":budget_atoms,"budget_usdc":units(budget_atoms) if type(budget_atoms) is int and budget_atoms>=0 else None,"network":NETWORK,
                 "within_budget":type(budget_atoms) is int and budget_atoms >= price,
                 "approval":"Customer runs x402-data-quality pay in their interactive terminal.",
                 "recovery":"Customer runs x402-data-quality recover with the original order directory.",

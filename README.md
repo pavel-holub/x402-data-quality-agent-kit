@@ -10,6 +10,36 @@ Plan and buy small data quality reports with native USDC on Base. The agent inte
 | JSON Data Quality | 0.01 USDC | `document_base64` and `schema` | Syntax, duplicate keys and a bounded Draft 2020-12 schema |
 | Domain Intelligence | 0.03 USDC | `domain` | Public A/AAAA/MX plus direct SPF and DMARC policy |
 
+## Catch a silent data loss before import
+
+A tool emits `{"count":3,"count":4}`. A usual Python JSON parse keeps only 4. Checking the resulting object against an integer schema can now pass. Send the original bytes instead. The hosted report for this fixture includes `{"status":"fail","errors":[{"code":"duplicate_key","path":[{"member":1}]}]}` (excerpt). Hold the import, ask the source to resolve the conflict, then validate the corrected input.
+
+**Try it offline.** From this repository run `python3 examples/workflows.py`. [Full inputs and validator outputs](https://github.com/pavel-holub/x402-data-quality-agent-kit/blob/v0.3.0/examples/workflows.json) are synthetic, captured locally, with no paid orders.
+
+| Trigger | Decision in the example | When free local tools are better |
+|---|---|---|
+| Agent hands raw JSON to another tool | Block duplicate count, allow the corrected document | Python object_pairs_hook plus jsonschema in a trusted runtime |
+| CSV batch arrives | Hold a row with an invalid amount and repeated ID, flag an empty amount, allow the corrected batch | csv, SQL constraints or a local import pipeline for private or high-volume files |
+| Public email DNS changes | Compare MX, SPF and direct DMARC before and after the expected DNS propagation delay. Check that the intended quarantine policy appears. | dig or a local resolver where available. This is a mocked record change, not a deliverability audit. |
+
+Consider a hosted report when your agent can call HTTPS but cannot install validation dependencies or use DNS, and the input is safe to share. Use the same rule version across tools. For each distinct corrected input or DNS snapshot, a hosted check is a separate purchase requiring approval. Do not buy the fixtures.
+
+## One guided purchase (customer terminal only)
+
+Install with `python3 -m pip install 'x402-data-quality-agent-kit[wallet]==0.3.0'` in a dedicated Python 3.10+ environment. Choose **one** intended order with your own input and a new private directory. CSV and DNS use the JSON envelopes shown in examples. For JSON, keep your original document and provide the schema separately.
+
+```sh
+x402-data-quality buy json-quality raw.json ./order-1 --schema schema.json --budget-usdc 0.01 --keystore ./customer-keystore.json
+x402-data-quality buy csv-quality csv-request.json ./order-2 --budget-usdc 0.05 --keystore ./customer-keystore.json
+x402-data-quality buy domain-intelligence domain-request.json ./order-3 --budget-usdc 0.03 --keystore ./customer-keystore.json
+```
+
+The CLI creates the private plan, checks a quote, shows the price and budget in USDC and atomic units, and asks you to type PAY before signing. It saves the authorization before submission. A success returns a JSON object with receipt and result. Only consume validated output after exit 0 and HTTP status 200. A fail report is a completed billable check. Keep receipts, inputs and recovery files private.
+
+After submission the CLI schedules up to five recovery rounds within 60 seconds. In-flight requests can take longer. Exit 2 means no usable result yet. Check the safe advice and wait for Retry-After. Exit 1 means an error or interruption. Follow the printed continuation command. For an uncertain payment use `x402-data-quality resume ./order-1` (add the original `--keystore` for SIWX). Resume only retrieves, never creates a payment signature. SIWX may need a fresh identity proof. Never start a second order to fix an ambiguous first one. If you declined before signing, stop or review your existing plan later.
+
+[Offline AgentCash compatibility lab](https://github.com/pavel-holub/x402-data-quality-agent-kit/blob/v0.3.0/examples/AGENTCASH.md) includes process restart recovery. Live AgentCash checkout is not enabled.
+
 Start with the included synthetic examples or [see the three workflows](https://csv-quality-x402.x402-microservices.workers.dev/docs/workflows.md). Check [OpenAPI](https://csv-quality-x402.x402-microservices.workers.dev/openapi.json) for exact schema and [the payment and recovery guide](https://csv-quality-x402.x402-microservices.workers.dev/docs/api.md) for wire details.
 
 ## Service and data limits
@@ -41,7 +71,7 @@ The local order directory holds your request, recovery credential and signed aut
 Use a dedicated Python 3.10+ environment on macOS or Linux. Planning and this synthetic example stay offline. No Node.js, wallet or payment is needed.
 
 ```sh
-python3 -m pip install 'x402-data-quality-agent-kit==0.2.0'
+python3 -m pip install 'x402-data-quality-agent-kit==0.3.0'
 demo=$(mktemp -d)
 printf '%s' '{"count":3,"count":4}' > "$demo/raw.json"
 printf '%s' '{"type":"object","required":["count"]}' > "$demo/schema.json"
@@ -50,7 +80,7 @@ x402-data-quality plan json-quality "$demo/raw.json" "$demo/order" --schema "$de
 
 With `--schema`, pass the original UTF-8 file before parsing it. The CLI encodes every byte locally, including duplicate keys. Planning prepares an order only. The hosted report would flag the duplicate. Do not buy the demo. Without this flag the existing Base64 envelope is required. The server checks the supported schema profile. For any service choose exactly one of `--budget-usdc` (decimal point, up to six fractional digits, no rounding) or `--budget-atoms`. MCP payment_plan also accepts a decimal string budget_usdc instead of budget_atoms.
 
-For an intentional purchase install `python3 -m pip install 'x402-data-quality-agent-kit[wallet]==0.2.0'`. Always use a new private directory for a new order and preserve it across retries. A standard x402 signer without a private recovery key or the complete Payment Identifier + SIWX checkout can receive HTTP 428. A payment ID alone does not grant access. Never put recovery keys in model prompts or logs. Never create a new authorization for an uncertain payment.
+For an intentional purchase install `python3 -m pip install 'x402-data-quality-agent-kit[wallet]==0.3.0'`. Always use a new private directory for a new order and preserve it across retries. A standard x402 signer without a private recovery key or the complete Payment Identifier + SIWX checkout can receive HTTP 428. A payment ID alone does not grant access. Never put recovery keys in model prompts or logs. Never create a new authorization for an uncertain payment.
 
 ## Install locally
 

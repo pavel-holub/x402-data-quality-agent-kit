@@ -1,0 +1,227 @@
+{
+  "source": "Offline validator outputs on synthetic inputs and mocked DNS. No purchases.",
+  "cases": {
+    "json-stop": {
+      "raw": "{\"count\":3,\"count\":4}",
+      "request": {
+        "document_base64": "eyJjb3VudCI6MywiY291bnQiOjR9",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "count"
+          ]
+        }
+      },
+      "result": {
+        "status": "fail",
+        "rules_version": "json-quality/1",
+        "schema_draft": "https://json-schema.org/draft/2020-12/schema",
+        "sha256": "bde64df32bb06f166d332af16590d78f97efb691a0b1eee1c2522344bd8915d6",
+        "errors": [
+          {
+            "code": "duplicate_key",
+            "path": [
+              {
+                "member": 1
+              }
+            ],
+            "description": "This object member repeats an earlier key."
+          }
+        ],
+        "reported_errors": 1,
+        "truncated": false
+      }
+    },
+    "json-pass": {
+      "raw": "{\"count\":4}",
+      "request": {
+        "document_base64": "eyJjb3VudCI6NH0=",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "count"
+          ]
+        }
+      },
+      "result": {
+        "status": "pass",
+        "rules_version": "json-quality/1",
+        "schema_draft": "https://json-schema.org/draft/2020-12/schema",
+        "sha256": "a5fb8eb97856970b61d9f466deb64f7659e835ee8ec5497003b78438fe888cad",
+        "errors": [],
+        "reported_errors": 0,
+        "truncated": false
+      }
+    },
+    "csv-stop": {
+      "raw": "id,amount\n1,2.50\n1,oops\n2,\n",
+      "request": {
+        "csv_base64": "aWQsYW1vdW50CjEsMi41MAoxLG9vcHMKMiwK",
+        "required_columns": [
+          "id",
+          "amount"
+        ],
+        "types": {
+          "id": "integer",
+          "amount": "decimal"
+        },
+        "unique_key": "id"
+      },
+      "result": {
+        "status": "fail",
+        "rules_version": "csv-quality/1",
+        "sha256": "6c53345e225234fbacf20b34dadcb527a53f207d2fa6e48b151be418d917e310",
+        "rows": 3,
+        "columns": 2,
+        "missing_columns": [],
+        "duplicate_rows": 0,
+        "duplicate_keys": 1,
+        "invalid_width": 0,
+        "column_counts": [
+          {
+            "column": 1,
+            "missing": 0,
+            "invalid_type": 0
+          },
+          {
+            "column": 2,
+            "missing": 1,
+            "invalid_type": 1
+          }
+        ],
+        "examples": [
+          {
+            "code": "invalid_type",
+            "row": 2,
+            "column": 2
+          },
+          {
+            "code": "duplicate_key",
+            "row": 2,
+            "column": 1
+          },
+          {
+            "code": "missing_value",
+            "row": 3,
+            "column": 2
+          }
+        ]
+      }
+    },
+    "csv-pass": {
+      "raw": "id,amount\n1,2.50\n2,4.00\n",
+      "request": {
+        "csv_base64": "aWQsYW1vdW50CjEsMi41MAoyLDQuMDAK",
+        "required_columns": [
+          "id",
+          "amount"
+        ],
+        "types": {
+          "id": "integer",
+          "amount": "decimal"
+        },
+        "unique_key": "id"
+      },
+      "result": {
+        "status": "pass",
+        "rules_version": "csv-quality/1",
+        "sha256": "95c27101249a1ba5acb7e9fa1c4b6ed5032e12414ced5d068b9b9cd8fb5b0c87",
+        "rows": 2,
+        "columns": 2,
+        "missing_columns": [],
+        "duplicate_rows": 0,
+        "duplicate_keys": 0,
+        "invalid_width": 0,
+        "column_counts": [
+          {
+            "column": 1,
+            "missing": 0,
+            "invalid_type": 0
+          },
+          {
+            "column": 2,
+            "missing": 0,
+            "invalid_type": 0
+          }
+        ],
+        "examples": []
+      }
+    },
+    "dns-before": {
+      "request": {
+        "domain": "example.com"
+      },
+      "result": {
+        "domain": "example.com",
+        "sha256": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce1947",
+        "dns_rcode": {
+          "ipv4": 0,
+          "ipv6": 0,
+          "mx": 0,
+          "spf": 0,
+          "dmarc": 0
+        },
+        "ipv4": [],
+        "ipv6": [],
+        "mx": [
+          {
+            "priority": 10,
+            "host": "mx.example.com"
+          }
+        ],
+        "spf": {
+          "records": 1,
+          "all": "-"
+        },
+        "dmarc": {
+          "records": 0,
+          "policy": null
+        },
+        "scope": "Published DNS records only. No SPF recursion, DMARC inheritance, or SMTP/TLS probing."
+      }
+    },
+    "dns-after": {
+      "request": {
+        "domain": "example.com"
+      },
+      "result": {
+        "domain": "example.com",
+        "sha256": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce1947",
+        "dns_rcode": {
+          "ipv4": 0,
+          "ipv6": 0,
+          "mx": 0,
+          "spf": 0,
+          "dmarc": 0
+        },
+        "ipv4": [],
+        "ipv6": [],
+        "mx": [
+          {
+            "priority": 10,
+            "host": "mx.example.com"
+          }
+        ],
+        "spf": {
+          "records": 1,
+          "all": "-"
+        },
+        "dmarc": {
+          "records": 1,
+          "policy": "quarantine"
+        },
+        "scope": "Published DNS records only. No SPF recursion, DMARC inheritance, or SMTP/TLS probing."
+      }
+    }
+  }
+}

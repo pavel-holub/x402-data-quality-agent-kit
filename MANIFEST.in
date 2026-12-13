@@ -1,5 +1,5 @@
 include README.md CHANGELOG.md LICENSE THIRD_PARTY.md server.json
-recursive-include examples *.json
+recursive-include examples *.json *.md *.mjs *.py
 recursive-include skills *.md
 prune tests-internal
 prune .github
